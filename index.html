@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>近現代史 四択クイズ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Noto Serif JP', serif;
+  background: #f5f4f0;
+  color: #1a1a1a;
+  min-height: 100vh;
+}
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+
+header {
+  background: #ffffff;
+  border-bottom: 2px solid #b8860b;
+  padding: 22px 20px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+header h1 { font-size: 1.4rem; font-weight: 900; letter-spacing: .2em; color: #b8860b; }
+header p  { font-size: .72rem; color: #999; margin-top: 4px; letter-spacing: .1em; }
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ── 章選択 ── */
+#sel-screen { padding: 28px 18px 60px; max-width: 700px; margin: 0 auto; }
+
+.sel-title {
+  font-size: .65rem; letter-spacing: .45em; color: #b8860b;
+  text-transform: uppercase; margin-bottom: 20px; text-align: center;
+}
+
+.chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 8px; margin-bottom: 20px;
+}
+.ch-btn {
+  background: #ffffff; border: 1px solid #ddd; border-radius: 6px;
+  padding: 13px 15px; text-align: left; transition: all .15s; color: #1a1a1a;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.ch-btn:hover  { border-color: #b8860b; background: #fffbf2; }
+.ch-btn.sel    { border-color: #b8860b; background: #fffbf2; box-shadow: 0 0 0 2px rgba(184,134,11,0.15); }
+.ch-num  { font-size: .62rem; color: #b8860b; letter-spacing: .2em; margin-bottom: 3px; }
+.ch-name { font-size: .85rem; font-weight: 700; }
+.ch-cnt  { font-size: .68rem; color: #999; margin-top: 3px; }
+
+.row-btns {
+  display: flex; gap: 8px; justify-content: center;
+  flex-wrap: wrap; margin-bottom: 18px;
+}
+.sub-btn {
+  font-size: .75rem; padding: 6px 16px;
+  border: 1px solid #ccc; border-radius: 4px;
+  background: #fff; color: #666; transition: all .15s;
+}
+.sub-btn:hover { border-color: #b8860b; color: #b8860b; }
+
+.mode-row {
+  display: flex; gap: 8px; justify-content: center;
+  flex-wrap: wrap; margin-bottom: 22px;
+}
+.mode-btn {
+  font-size: .75rem; padding: 7px 18px;
+  border: 1px solid #ccc; border-radius: 20px;
+  background: #fff; color: #888; transition: all .15s;
+}
+.mode-btn.on { border-color: #b8860b; color: #b8860b; background: #fffbf2; font-weight: 700; }
+
+.start-btn {
+  display: block; width: 100%; max-width: 300px; margin: 0 auto;
+  font-size: .9rem; font-weight: 700; letter-spacing: .15em;
+  padding: 13px; background: #b8860b; color: #fff;
+  border-radius: 6px; transition: background .15s;
+}
+.start-btn:hover { background: #9a7009; }
+.start-btn:disabled { background: #ccc; color: #fff; cursor: default; }
+
+/* ── クイズ ── */
+#quiz-screen { padding: 18px 18px 50px; max-width: 660px; margin: 0 auto; }
+
+.qhd {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px; font-size: .75rem; color: #999;
+}
+.score-badge {
+  background: #fff; border: 1px solid #ddd;
+  padding: 3px 12px; border-radius: 20px; color: #b8860b; font-size: .78rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.pbar { height: 3px; background: #e8e4dc; border-radius: 2px; margin-bottom: 20px; overflow: hidden; }
+.pfill { height: 100%; background: #b8860b; transition: width .4s ease; }
+
+.qcard {
+  background: #ffffff; border: 1px solid #e0dcd4; border-top: 3px solid #b8860b;
+  border-radius: 8px; padding: 22px 20px 18px; margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  animation: fu .25s ease;
+}
+@keyframes fu { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+.qmeta { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.qtag {
+  font-size: .6rem; letter-spacing: .1em; padding: 2px 8px; border-radius: 3px;
+  background: #fffbf2; color: #b8860b; border: 1px solid #e8d08a;
+}
+.qch { font-size: .65rem; color: #aaa; }
+.qtext { font-size: .97rem; line-height: 1.9; color: #1a1a1a; }
+
+.choices { display: grid; gap: 8px; }
+.choice {
+  font-size: .86rem; line-height: 1.6; text-align: left;
+  padding: 11px 15px; background: #ffffff; color: #1a1a1a;
+  border: 1px solid #ddd; border-radius: 6px;
+  transition: all .12s;
+  display: flex; gap: 10px; align-items: flex-start;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.choice:hover:not(:disabled) { border-color: #b8860b; background: #fffbf2; transform: translateX(3px); }
+.lbl { font-size: .68rem; color: #aaa; min-width: 16px; padding-top: 2px; flex-shrink: 0; font-weight: 700; }
+.choice.ok  { background: #f0faf4; border-color: #3a9e5a; color: #1a6a30; }
+.choice.ok  .lbl { color: #3a9e5a; }
+.choice.ng  { background: #fdf0f0; border-color: #c05050; color: #8a2020; }
+.choice.ng  .lbl { color: #c05050; }
+.choice:disabled { cursor: default; transform: none !important; }
+
+.expl {
+  display: none; background: #fffbf0; border-left: 3px solid #b8860b;
+  border-radius: 0 6px 6px 0; padding: 13px 15px;
+  font-size: .8rem; line-height: 1.85; color: #444;
+  margin-top: 10px; animation: fu .25s ease;
+}
+.expl.show { display: block; }
+.expl strong { color: #8a6008; }
+
+.next-btn {
+  display: none; width: 100%;
+  font-size: .86rem; font-weight: 700; letter-spacing: .1em;
+  padding: 12px; margin-top: 12px;
+  background: #fff; color: #b8860b;
+  border: 1px solid #b8860b; border-radius: 6px; transition: all .15s;
+}
+.next-btn.show { display: block; }
+.next-btn:hover { background: #b8860b; color: #fff; }
+
+/* ── 結果 ── */
+#res-screen { padding: 50px 20px 60px; max-width: 560px; margin: 0 auto; text-align: center; }
+.res-score { font-size: 5rem; font-weight: 900; color: #b8860b; line-height: 1; }
+.res-of    { font-size: .85rem; color: #999; margin: 8px 0 18px; }
+.res-grade {
+  display: inline-block; font-size: 1.05rem; font-weight: 700;
+  padding: 9px 26px; border: 1px solid #b8860b; border-radius: 4px;
+  color: #b8860b; margin-bottom: 30px; letter-spacing: .08em;
+  background: #fffbf2;
+}
+.res-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn-a {
+  font-size: .85rem; font-weight: 700; padding: 11px 26px; border-radius: 6px;
+  background: #b8860b; color: #fff; transition: background .15s;
+}
+.btn-a:hover { background: #9a7009; }
+.btn-b {
+  font-size: .85rem; font-weight: 700; padding: 11px 26px; border-radius: 6px;
+  background: #fff; color: #666; border: 1px solid #ccc; transition: all .15s;
+}
+.btn-b:hover { border-color: #b8860b; color: #b8860b; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>近現代史 四択クイズ</h1>
+  <p>第一次世界大戦〜昭和初期</p>
+</header>
+
+<!-- 章選択 -->
+<div id="sel-screen" class="screen active">
+  <div class="sel-title">章を選んでスタート</div>
+  <div class="chapter-grid" id="chgrid"></div>
+  <div class="row-btns">
+    <button class="sub-btn" onclick="selectAll()">すべて選択</button>
+    <button class="sub-btn" onclick="selectNone()">すべて解除</button>
+  </div>
+  <div class="mode-row">
+    <button class="mode-btn on" id="m-all" onclick="setMode('all',this)">すべて</button>
+    <button class="mode-btn"   id="m-w2t" onclick="setMode('w2t',this)">語句 → 説明</button>
+    <button class="mode-btn"   id="m-t2w" onclick="setMode('t2w',this)">説明 → 語句</button>
+  </div>
+  <button class="start-btn" id="startbtn" onclick="startQuiz()">クイズをはじめる</button>
+</div>
+
+<!-- クイズ -->
+<div id="quiz-screen" class="screen">
+  <div class="qhd">
+    <span id="qcnt">1 / 1</span>
+    <span id="chlabel" style="font-size:.7rem;color:#6a6460;"></span>
+    <span class="score-badge">正解 <strong id="scorenum">0</strong></span>
+  </div>
+  <div class="pbar"><div class="pfill" id="pfill"></div></div>
+  <div class="qcard">
+    <div class="qmeta">
+      <span class="qtag" id="qtag"></span>
+      <span class="qch"  id="qch"></span>
+    </div>
+    <div class="qtext" id="qtext"></div>
+  </div>
+  <div class="choices" id="choices"></div>
+  <div class="expl"   id="expl"></div>
+  <button class="next-btn" id="nextbtn" onclick="nextQ()">次の問題へ →</button>
+</div>
+
+<!-- 結果 -->
+<div id="res-screen" class="screen">
+  <div class="res-score" id="resscore"></div>
+  <div class="res-of"    id="resof"></div>
+  <div class="res-grade" id="resgrade"></div>
+  <div class="res-btns">
+    <button class="btn-a" onclick="startQuiz()">もう一度</button>
+    <button class="btn-b" onclick="goSel()">章を選び直す</button>
+  </div>
+</div>
+
+<script>
+/* ═══════ 問題データ 9章 ═══════ */
+const CH = [
+  {
+    id:1, name:"パリ講和会議・国際連盟",
+    qs:[
+      {type:"t2w",
+       q:"1919年1月、第一次世界大戦の戦後処理のために開かれた会議は？",
+       a:"パリ講和会議",
+       cs:["パリ講和会議","ワシントン会議","ウィーン会議","ポーツマス会議"],
+       ex:"<strong>パリ講和会議（1919）</strong>は第一次世界大戦の戦後処理。<strong>ワシントン会議（1921〜22）</strong>は軍縮・太平洋問題。<strong>ウィーン会議（1814〜15）</strong>はナポレオン戦争後。<strong>ポーツマス会議（1905）</strong>は日露戦争講和。年代と内容を区別しよう。"},
+      {type:"t2w",
+       q:"パリ講和会議でウィルソン米大統領が提唱した平和原則（全14項目）は？",
+       a:"十四か条",
+       cs:["十四か条","十か条","四か条","二十一か条要求"],
+       ex:"<strong>十四か条</strong>：民族自決・秘密外交廃止・国際連盟設立などを含む。<strong>二十一か条要求（1915）</strong>は日本が中国に突きつけた要求で全く別のもの。数字の混同に注意。"},
+      {type:"t2w",
+       q:"1920年に発足した、ウィルソン提唱による世界初の本格的国際平和機構は？",
+       a:"国際連盟",
+       cs:["国際連盟","国際連合","常設国際司法裁判所","国際労働機関（ILO）"],
+       ex:"<strong>国際連盟（1920）</strong>はウィルソン提唱。提唱国<strong>アメリカ</strong>が上院の反対で不参加。<strong>国際連合</strong>はWWII後の1945年創設。「連盟」と「連合」は別物！"},
+      {type:"t2w",
+       q:"パリ講和会議の結果、ドイツと連合国が締結した条約は？",
+       a:"ヴェルサイユ条約",
+       cs:["ヴェルサイユ条約","サン＝ジェルマン条約","トリアノン条約","ローザンヌ条約"],
+       ex:"<strong>ヴェルサイユ条約</strong>はドイツとの講和条約。<strong>サン＝ジェルマン条約</strong>はオーストリアと、<strong>トリアノン条約</strong>はハンガリーと、<strong>ローザンヌ条約</strong>はトルコとの条約。各国ごとに別の条約がある。"},
+      {type:"w2t",
+       q:"「民族自決」の内容として正しいものはどれか？",
+       a:"各民族が自らの政治的運命を自分で決める権利",
+       cs:["各民族が自らの政治的運命を自分で決める権利",
+           "戦勝国が敗戦国の領土を自由に分割できる原則",
+           "国家間の紛争を武力ではなく交渉で解決する原則",
+           "植民地に対し宗主国が自治権を与える制度"],
+       ex:"<strong>民族自決</strong>はウィルソンの原則。実際にはヨーロッパのみに適用され、<strong>アジア・アフリカの植民地には適用されなかった</strong>点が重要。"},
+      {type:"w2t",
+       q:"「ヴェルサイユ条約」の主な内容として正しいものはどれか？",
+       a:"ドイツが領土・植民地を失い、巨額の賠償金支払いを義務付けられた",
+       cs:["ドイツが領土・植民地を失い、巨額の賠償金支払いを義務付けられた",
+           "ドイツとオーストリアが同盟を禁じられた財政協定",
+           "連合国間で戦費の分担を取り決めた財政協定",
+           "ドイツの海軍軍縮と太平洋の勢力範囲を決めた条約"],
+       ex:"<strong>ヴェルサイユ条約</strong>：①領土縮小（アルザス＝ロレーヌ返還など）②軍備制限③<strong>巨額賠償金（1320億金マルク）</strong>。この過酷な内容がのちのナチス台頭の遠因となった。"},
+      {type:"w2t",
+       q:"「国際連盟」について誤っているものはどれか？",
+       a:"提唱国アメリカが中心メンバーとして参加した",
+       cs:["提唱国アメリカが中心メンバーとして参加した",
+           "本部をスイスのジュネーヴに置いた",
+           "ウィルソンの十四か条の提案に基づいて設立された",
+           "軍事的制裁手段を持たず実効性に限界があった"],
+       ex:"<strong>アメリカ</strong>は提唱したが、議会（上院）が孤立主義で批准を拒否して<strong>不参加</strong>。提唱国が参加しないという矛盾を抱えてスタートした。"},
+    ]
+  },
+  {
+    id:2, name:"ヴェルサイユ体制・ワシントン体制",
+    qs:[
+      {type:"t2w",
+       q:"1921〜22年に開催され、海軍軍縮・太平洋・中国問題を協議した国際会議は？",
+       a:"ワシントン会議",
+       cs:["ワシントン会議","ロンドン海軍軍縮会議","パリ講和会議","ジュネーヴ軍縮会議"],
+       ex:"<strong>ワシントン会議（1921〜22）</strong>では四カ国条約・九カ国条約・ワシントン海軍軍縮条約が成立。<strong>ロンドン海軍軍縮会議（1930）</strong>は補助艦の制限。「ワシントン」と「ロンドン」の区別が重要。"},
+      {type:"t2w",
+       q:"ワシントン海軍軍縮条約で定められた米・英・日の主力艦比率は？",
+       a:"5：5：3",
+       cs:["5：5：3","10：10：7","5：3：3","10：6：5"],
+       ex:"米英日仏伊＝<strong>5:5:3:1.67:1.67</strong>。日本は対米6割を要求したが認められず。<strong>ロンドン条約（1930）</strong>では補助艦の対米比率が約7割に。"},
+      {type:"t2w",
+       q:"ワシントン会議で日英同盟が廃棄されるきっかけとなった条約は？",
+       a:"四カ国条約",
+       cs:["四カ国条約","九カ国条約","ワシントン海軍軍縮条約","不戦条約"],
+       ex:"<strong>四カ国条約（米英日仏）</strong>：太平洋の現状維持→日英同盟廃棄。<strong>九カ国条約</strong>：中国の主権尊重・門戸開放。両条約の内容の違いを区別しよう。"},
+      {type:"t2w",
+       q:"1922年にドイツとソ連が賠償を相互放棄して国交回復した条約は？",
+       a:"ラパロ条約",
+       cs:["ラパロ条約","ロカルノ条約","不戦条約","ドーズ案"],
+       ex:"<strong>ラパロ条約（1922）</strong>はドイツ＋ソ連の条約（賠償放棄・国交回復）。<strong>ロカルノ条約（1925）</strong>は西部国境保障。<strong>ラパロ</strong>と<strong>ロカルノ</strong>は名前が似ているため混同注意！"},
+      {type:"w2t",
+       q:"「ロカルノ条約（1925）」の内容として正しいものはどれか？",
+       a:"ドイツ・フランス・ベルギー等が西部国境の現状を相互保障した",
+       cs:["ドイツ・フランス・ベルギー等が西部国境の現状を相互保障した",
+           "ドイツとソヴィエトが賠償を相互放棄して国交を正常化した",
+           "アメリカがドイツの賠償支払いを緩和する計画を提示した",
+           "主要国が戦争を国際紛争解決の手段として否定した"],
+       ex:"<strong>ロカルノ条約（1925）</strong>：西部国境保障→翌1926年ドイツが<strong>国際連盟加入</strong>。<strong>ラパロ（1922）</strong>：独＋ソ賠償放棄。<strong>ドーズ案（1924）</strong>：賠償緩和。<strong>不戦条約（1928）</strong>：戦争違法化。"},
+      {type:"w2t",
+       q:"「ドーズ案（1924）」の説明として正しいものはどれか？",
+       a:"アメリカがドイツの賠償支払いを緩和しアメリカ資本を援助する計画",
+       cs:["アメリカがドイツの賠償支払いを緩和しアメリカ資本を援助する計画",
+           "ドイツの賠償総額を大幅に削減した最終的な解決案",
+           "フランスが主導してドイツのルール占領に代わる制裁を定めた計画",
+           "イギリスが主導した欧州復興のための国際借款計画"],
+       ex:"<strong>ドーズ案（1924）</strong>は米主導の賠償支払い猶予・緩和計画。アメリカ資本→ドイツ復興→賠償を仏英へ→戦債をアメリカへ、という循環が生まれた。<strong>ヤング案（1929）</strong>は賠償総額削減の後継案。"},
+    ]
+  },
+  {
+    id:3, name:"中東・アフリカの民族運動",
+    qs:[
+      {type:"t2w",
+       q:"オスマン帝国崩壊後、トルコ革命を指導して1923年にトルコ共和国を建国した人物は？",
+       a:"ムスタファ＝ケマル",
+       cs:["ムスタファ＝ケマル","マフムト2世","アブデュルハミト2世","エンヴェル＝パシャ"],
+       ex:"<strong>ムスタファ＝ケマル（アタテュルク）</strong>がトルコ共和国初代大統領。<strong>エンヴェル＝パシャ</strong>はWWI中の三頭政治の一人で別人。"},
+      {type:"t2w",
+       q:"1919〜22年のギリシャ＝トルコ戦争の結果、締結された条約は？",
+       a:"ローザンヌ条約",
+       cs:["ローザンヌ条約","セーヴル条約","ヴェルサイユ条約","サン＝ジェルマン条約"],
+       ex:"<strong>ローザンヌ条約（1923）</strong>でトルコは<strong>セーヴル条約（1920）</strong>の不平等条項を撤廃させた。セーヴルはトルコに過酷な内容だったが、ケマルの抵抗で改定を勝ち取った。"},
+      {type:"t2w",
+       q:"エジプトでイギリスからの独立を目指して結成された民族主義政党は？",
+       a:"ワフド党",
+       cs:["ワフド党","インド国民会議派","ムスリム同胞団","ネフティス党"],
+       ex:"<strong>ワフド党</strong>はエジプトの民族主義政党（ザグルール指導）。エジプトは1922年に形式的独立（実質はイギリスの影響下）。<strong>インド国民会議派</strong>はインドの別組織。"},
+      {type:"w2t",
+       q:"「バルフォア宣言（1917）」の内容として正しいものはどれか？",
+       a:"イギリスがパレスチナにユダヤ人の民族的郷土建設を支持すると約束した",
+       cs:["イギリスがパレスチナにユダヤ人の民族的郷土建設を支持すると約束した",
+           "イギリスがアラブ人の独立国家建設を支持すると約束した",
+           "イギリスとフランスがオスマン帝国領を分割する秘密協定を結んだ",
+           "アメリカがパレスチナの国際管理を提唱した"],
+       ex:"<strong>バルフォア宣言（1917）</strong>：ユダヤ人国家建設の支持。<strong>フサイン＝マクマホン協定（1915）</strong>：アラブ独立支持。<strong>サイクス＝ピコ協定（1916）</strong>：英仏によるオスマン領分割の秘密協定。三つの「矛盾する約束」を区別しよう。"},
+      {type:"w2t",
+       q:"「ムスタファ＝ケマル」が行った改革として正しいものはどれか？",
+       a:"カリフ制廃止・政教分離・ローマ字採用など急速な西洋化を推進した",
+       cs:["カリフ制廃止・政教分離・ローマ字採用など急速な西洋化を推進した",
+           "イスラーム法に基づく神権政治を確立し宗教国家を建設した",
+           "オスマン帝国の復活を掲げてバルカン半島への再進出を目指した",
+           "ソ連と軍事同盟を結びイギリス・フランスに対抗する政策をとった"],
+       ex:"<strong>ケマルの改革（ケマリズム）</strong>：カリフ制廃止・政教分離・ローマ字採用・女性参政権・帽子法（フェズ禁止）など急進的西洋化。「上からの近代化」の代表例。"},
+    ]
+  },
+  {
+    id:4, name:"アジアの民族運動",
+    qs:[
+      {type:"t2w",
+       q:"1919年、インドでイギリス軍がデモ隊を虐殺した事件は？",
+       a:"アムリットサール事件",
+       cs:["アムリットサール事件","プラッシーの戦い","セポイの乱","ベンガル分割令"],
+       ex:"<strong>アムリットサール事件（1919）</strong>でイギリス軍がインド人を虐殺。<strong>プラッシーの戦い（1757）</strong>は英がインド支配を始めるきっかけ。<strong>セポイの乱（1857）</strong>はインド大反乱。時代の違いに注意。"},
+      {type:"t2w",
+       q:"ガンジーが指導した、イギリス製品の不買・非協力を掲げた運動は？",
+       a:"非暴力・不服従運動",
+       cs:["非暴力・不服従運動","スワデーシー運動","スワラージ運動","ヒラーファト運動"],
+       ex:"<strong>非暴力・不服従（サティヤーグラハ）</strong>はガンジーの代名詞。<strong>スワデーシー（国産品愛用）・スワラージ（自治獲得）</strong>は20世紀初頭の別の運動。<strong>ヒラーファト運動</strong>はインド・ムスリムの運動。"},
+      {type:"t2w",
+       q:"1919年、朝鮮で起きた日本支配に対する独立運動は？",
+       a:"三・一独立運動",
+       cs:["三・一独立運動","五・四運動","二・八独立宣言","光州学生運動"],
+       ex:"<strong>三・一独立運動（1919.3.1）</strong>は朝鮮の独立運動。同年中国では<strong>五・四運動（1919.5.4）</strong>が起きた。どちらも1919年・パリ講和会議の影響。日付と地域を区別しよう。"},
+      {type:"t2w",
+       q:"1919年5月4日、北京でヴェルサイユ条約に反対して起きた中国の民族運動は？",
+       a:"五・四運動",
+       cs:["五・四運動","三・一独立運動","辛亥革命","北伐"],
+       ex:"<strong>五・四運動（1919.5.4）</strong>：北京の学生がヴェルサイユ条約（山東省権益を日本に継承）に反対。<strong>辛亥革命（1911〜12）</strong>は清朝打倒。<strong>北伐（1926〜28）</strong>は蒋介石の中国統一運動。"},
+      {type:"w2t",
+       q:"「第一次国共合作（1924）」の説明として正しいものはどれか？",
+       a:"孫文が指導する中国国民党と中国共産党が反帝国主義・反軍閥で協力した",
+       cs:["孫文が指導する中国国民党と中国共産党が反帝国主義・反軍閥で協力した",
+           "蒋介石が共産党を排除して中国を統一した政策",
+           "中国とソ連が日本の侵略に対抗するために結んだ軍事同盟",
+           "国民党内の左派と右派が権力闘争を行った派閥連合"],
+       ex:"<strong>第一次国共合作（1924）</strong>：孫文＋コミンテルンの仲介で国民党・共産党が協力→蒋介石が北伐を進め<strong>1927年上海クーデター</strong>で共産党を弾圧→国共分裂へ。"},
+      {type:"w2t",
+       q:"「北伐（1926〜28）」の説明として正しいものはどれか？",
+       a:"蒋介石率いる国民革命軍が軍閥を打倒して中国を統一しようとした軍事行動",
+       cs:["蒋介石率いる国民革命軍が軍閥を打倒して中国を統一しようとした軍事行動",
+           "毛沢東が指導した共産党軍が国民党軍から逃れた長距離行軍",
+           "日本軍が中国北部に侵攻した1937年以降の軍事作戦",
+           "孫文が清朝打倒のために起こした武力革命運動"],
+       ex:"<strong>北伐（1926〜28）</strong>は蒋介石が国民革命軍を率いて南から北へ軍閥を制圧した運動。<strong>長征（1934〜35）</strong>は毛沢東・共産党軍の逃避行。<strong>辛亥革命（1911）</strong>は孫文による清朝打倒。"},
+    ]
+  },
+  {
+    id:5, name:"大衆社会の形成（欧米）",
+    qs:[
+      {type:"t2w",
+       q:"1920年代のアメリカで広まった大量生産・大量消費のアメリカ的生活様式を何というか？",
+       a:"アメリカニズム",
+       cs:["アメリカニズム","モダニズム","コスモポリタニズム","フォーディズム"],
+       ex:"<strong>アメリカニズム</strong>は大量生産・大量消費のアメリカ的生活様式全般を指す。<strong>フォーディズム</strong>はフォード社の流れ作業による大量生産方式（アメリカニズムの一要素）。より広い概念がアメリカニズム。"},
+      {type:"t2w",
+       q:"1920年代に普及した映画・ラジオ・新聞などの情報伝達手段を総称して何というか？",
+       a:"マスメディア",
+       cs:["マスメディア","プロパガンダ","ジャーナリズム","パブリシティ"],
+       ex:"<strong>マスメディア（mass media）</strong>：不特定多数に情報を伝える媒体（映画・ラジオ・新聞等）。<strong>プロパガンダ</strong>はマスメディアを利用した政治的宣伝活動。概念の上下関係に注意。"},
+      {type:"w2t",
+       q:"「ホワイトカラー」の説明として正しいものはどれか？",
+       a:"事務・管理職などの非肉体労働に従事するサラリーマン層",
+       cs:["事務・管理職などの非肉体労働に従事するサラリーマン層",
+           "工場労働者など肉体労働に従事する労働者層",
+           "農業従事者で構成される農村部の住民層",
+           "資本家・経営者など会社を所有する上流階級"],
+       ex:"<strong>ホワイトカラー（white collar）</strong>：白い襟＝事務・管理職。<strong>ブルーカラー（blue collar）</strong>：青い作業着＝工場労働者。1920年代の大衆社会化でホワイトカラー層が拡大した。"},
+      {type:"w2t",
+       q:"「フォード社の大量生産方式」の説明として正しいものはどれか？",
+       a:"流れ作業（コンベヤーシステム）で自動車を大量生産しコストを下げた",
+       cs:["流れ作業（コンベヤーシステム）で自動車を大量生産しコストを下げた",
+           "熟練工が一台ずつ丁寧に仕上げる職人的生産方式を確立した",
+           "農業機械の生産に特化して農村の近代化を進めた",
+           "軍需産業との契約で国家の補助を受けて大規模工場を建設した"],
+       ex:"<strong>フォード（T型フォード）</strong>：コンベヤーシステムで大量生産→価格低下→一般大衆が自動車を購入できる時代に。これが「大衆消費社会」の象徴となった。"},
+      {type:"w2t",
+       q:"1920年代のアメリカ社会について誤っているものはどれか？",
+       a:"農村部の所得も都市部と同様に向上し、農民も繁栄を享受した",
+       cs:["農村部の所得も都市部と同様に向上し、農民も繁栄を享受した",
+           "自動車・電気製品が普及しアメリカ的生活様式が広まった",
+           "ジャズやハリウッド映画が流行し大衆文化が発達した",
+           "繁栄の一方で黒人差別やKKKなど社会問題も残っていた"],
+       ex:"1920年代の繁栄（<strong>「狂騒の20年代」</strong>）は主に都市部の話。<strong>農村部は農産物価格の低迷で苦しく</strong>、繁栄の恩恵を受けなかった。この格差が1929年の世界恐慌時に露呈した。"},
+    ]
+  },
+  {
+    id:6, name:"日本の大衆社会",
+    qs:[
+      {type:"t2w",
+       q:"1925年に加藤高明内閣が成立させた、25歳以上の男子に選挙権を与えた法律は？",
+       a:"普通選挙法",
+       cs:["普通選挙法","治安維持法","公職選挙法","選挙法改正"],
+       ex:"<strong>普通選挙法（1925）</strong>：25歳以上男子全員に選挙権。同年<strong>治安維持法</strong>も成立（社会主義取締り）。<strong>公職選挙法</strong>は戦後1950年制定。普選法と治安維持法はセットで「アメとムチ」と覚えよう。"},
+      {type:"t2w",
+       q:"1925年に成立した、「国体の変革」「私有財産制否認」を目的とする団体を取り締まった法律は？",
+       a:"治安維持法",
+       cs:["治安維持法","普通選挙法","新聞紙条例","行政執行法"],
+       ex:"<strong>治安維持法（1925）</strong>は社会主義・共産主義運動を弾圧。普通選挙法と同年成立。<strong>1928年</strong>には田中義一内閣が緊急勅令で最高刑を<strong>死刑</strong>に引き上げた。"},
+      {type:"t2w",
+       q:"1927年に銀行の取り付け騒ぎが起きた日本の金融危機は？",
+       a:"金融恐慌",
+       cs:["金融恐慌","昭和恐慌","世界恐慌","通貨危機"],
+       ex:"<strong>金融恐慌（1927）</strong>：若槻礼次郎内閣の失策→田中義一内閣がモラトリアム（支払猶予令）で収拾。<strong>世界恐慌（1929）</strong>はNY株暴落発端の世界規模の危機。<strong>昭和恐慌（1930〜31）</strong>は金解禁が引き金。三つの「恐慌」を区別しよう。"},
+      {type:"w2t",
+       q:"「大正デモクラシー」の説明として正しいものはどれか？",
+       a:"大正時代に吉野作造の民本主義などを背景に広がった民主主義的思想・運動の総称",
+       cs:["大正時代に吉野作造の民本主義などを背景に広がった民主主義的思想・運動の総称",
+           "大正天皇の治世に軍部が主導した国家総動員体制の整備",
+           "大正時代に財閥が政治に介入して政党を支配した動き",
+           "大正時代に地方農村で起きた小作争議・労働運動の総称"],
+       ex:"<strong>大正デモクラシー</strong>：吉野作造の<strong>民本主義</strong>・美濃部達吉の<strong>天皇機関説</strong>が理論的支柱。普通選挙運動・政党政治の発展につながった。"},
+      {type:"w2t",
+       q:"「護憲運動（第二次、1924）」の説明として正しいものはどれか？",
+       a:"清浦奎吾内閣の超然内閣に反対し、憲政擁護を掲げた三派連合による運動",
+       cs:["清浦奎吾内閣の超然内閣に反対し、憲政擁護を掲げた三派連合による運動",
+           "桂太郎内閣の藩閥政治に反対し、閥族打破を掲げた運動",
+           "普通選挙の実現を求めて1919年に展開された議会改革運動",
+           "社会主義政党が中心となって政府の弾圧に抵抗した運動"],
+       ex:"<strong>第二次護憲運動（1924）</strong>：清浦奎吾内閣打倒→護憲三派（憲政会・政友会・革新倶楽部）が連立→加藤高明内閣成立→<strong>普通選挙法・治安維持法</strong>成立。<strong>第一次護憲運動（1912〜13）</strong>は桂太郎内閣打倒（大正政変）。"},
+      {type:"w2t",
+       q:"「モダン文化（1920年代の日本）」の説明として正しいものはどれか？",
+       a:"都市部を中心にカフェ・映画・洋装（モガ）などの洋風生活様式が広まった文化",
+       cs:["都市部を中心にカフェ・映画・洋装（モガ）などの洋風生活様式が広まった文化",
+           "明治初期の文明開化と同一の西洋化運動",
+           "農村部での伝統文化の復興と地方自治の確立運動",
+           "大正デモクラシーを思想的背景とした政治的民主化運動"],
+       ex:"<strong>モダン文化（1920年代）</strong>：カフェ・映画・ラジオ・百貨店・洋装。<strong>モダンガール（モガ）・モダンボーイ（モボ）</strong>が象徴。<strong>文明開化</strong>は明治初期。<strong>大正デモクラシー</strong>は政治的民主化運動で文化とは区別しよう。"},
+    ]
+  },
+  {
+    id:7, name:"世界恐慌とニューディール",
+    qs:[
+      {type:"t2w",
+       q:"1929年10月24日、ニューヨーク株式市場の株価暴落から始まった世界的経済危機は？",
+       a:"世界恐慌",
+       cs:["世界恐慌","昭和恐慌","金融恐慌","大不況"],
+       ex:"<strong>世界恐慌（1929年10月24日・暗黒の木曜日）</strong>。<strong>昭和恐慌（1930〜31）</strong>は金解禁で引き起こされた日本の恐慌。<strong>金融恐慌（1927）</strong>は日本の銀行危機。三つの「恐慌」の年代・原因を区別しよう。"},
+      {type:"t2w",
+       q:"世界恐慌に対しルーズヴェルト大統領が行ったアメリカの経済復興政策は？",
+       a:"ニューディール政策",
+       cs:["ニューディール政策","ブロック経済政策","修正資本主義","マーシャル・プラン"],
+       ex:"<strong>ニューディール政策（1933〜）</strong>：NIRA・AAA・TVAが三本柱。<strong>ブロック経済</strong>はイギリス・フランスの保護主義。<strong>マーシャル・プラン</strong>はWWII後の1948年。"},
+      {type:"t2w",
+       q:"ニューディール政策の一環として設立された、公共事業でダム・発電所を建設した機関は？",
+       a:"テネシー川流域開発公社（TVA）",
+       cs:["テネシー川流域開発公社（TVA）","全国産業復興法（NIRA）","農業調整法（AAA）","連邦準備制度（FRB）"],
+       ex:"<strong>TVA（Tennessee Valley Authority）</strong>：テネシー川にダムを建設し雇用創出・電力供給。<strong>NIRA</strong>：産業の価格・賃金規制。<strong>AAA</strong>：農産物価格安定のため生産制限。それぞれの役割を区別しよう。"},
+      {type:"t2w",
+       q:"世界恐慌後、イギリスが植民地・自治領と結成した排他的経済圏は？",
+       a:"スターリング・ブロック",
+       cs:["スターリング・ブロック","ドル・ブロック","フラン・ブロック","円ブロック"],
+       ex:"<strong>スターリング・ブロック（ポンドブロック）</strong>はイギリスの経済圏。<strong>フラン・ブロック</strong>はフランス。<strong>ドル・ブロック</strong>はアメリカ。植民地を持たないドイツ・日本・イタリアが反発し侵略の一因となった。"},
+      {type:"w2t",
+       q:"「ブロック経済」の説明として正しいものはどれか？",
+       a:"本国と植民地・友好国の間で特恵関税を設けて外部を排除した経済圏",
+       cs:["本国と植民地・友好国の間で特恵関税を設けて外部を排除した経済圏",
+           "政府が産業を国有化して計画的に生産・分配を管理する経済体制",
+           "複数の国が自由貿易協定を結んで関税を撤廃した経済圏",
+           "アメリカが提唱した世界的な自由貿易推進のための経済政策"],
+       ex:"<strong>ブロック経済</strong>：英（スターリング）・仏（フラン）が植民地と囲い込み経済圏を形成。<strong>植民地を持たない</strong>ドイツ・日本・イタリアが強く反発し、侵略の一因となった。"},
+      {type:"w2t",
+       q:"「スターリンの五カ年計画（1928〜）」の説明として正しいものはどれか？",
+       a:"ソ連がコルホーズ（集団農場）設立と重工業化を柱として進めた社会主義経済計画",
+       cs:["ソ連がコルホーズ（集団農場）設立と重工業化を柱として進めた社会主義経済計画",
+           "ルーズヴェルトが公共事業と農業調整を柱として進めたアメリカの経済政策",
+           "ヒトラーが軍需産業の拡大と完全雇用を目標に進めたドイツの経済計画",
+           "イギリスが植民地を囲い込み関税同盟で保護した経済ブロック政策"],
+       ex:"<strong>五カ年計画（第1次1928〜32）</strong>：重工業化・農業集団化（コルホーズ・ソフホーズ）。世界恐慌中もソ連だけ高成長を達成し計画経済が注目された。<strong>ニューディール</strong>はアメリカのルーズヴェルト。"},
+    ]
+  },
+  {
+    id:8, name:"ファシズムの台頭",
+    qs:[
+      {type:"t2w",
+       q:"ファシスト党を率い1922年のローマ進軍でイタリアの首相となった独裁者は？",
+       a:"ムッソリーニ",
+       cs:["ムッソリーニ","ヒトラー","フランコ","サラザール"],
+       ex:"<strong>ムッソリーニ（イタリア）</strong>：ファシスト党・1922年ローマ進軍。<strong>ヒトラー（ドイツ）</strong>：ナチ党・1933年首相。<strong>フランコ（スペイン）</strong>：スペイン内戦後の独裁者。国と人物・政党をセットで覚えよう。"},
+      {type:"t2w",
+       q:"1933年にドイツ首相に就任し全権委任法で独裁体制を確立した人物は？",
+       a:"ヒトラー",
+       cs:["ヒトラー","ムッソリーニ","ヒンデンブルク","ゲッベルス"],
+       ex:"<strong>ヒトラー（1889〜1945）</strong>：1923年ミュンヘン一揆（失敗）→獄中で『我が闘争』執筆→1933年合法的に首相就任→<strong>全権委任法</strong>で独裁→1934年「総統（フューラー）」に。<strong>ヒンデンブルク</strong>はヒトラーを首相に任命した大統領。"},
+      {type:"t2w",
+       q:"1923年のミュンヘン一揆失敗後、ヒトラーが獄中で執筆した著書は？",
+       a:"『我が闘争』",
+       cs:["『我が闘争』","『資本論』","『共産党宣言』","『国家と革命』"],
+       ex:"<strong>『我が闘争（Mein Kampf）』</strong>：ヒトラーの自伝的著書。<strong>『資本論』</strong>はマルクス（1867）。<strong>『共産党宣言』</strong>はマルクス＆エンゲルス（1848）。<strong>『国家と革命』</strong>はレーニン（1917）。著者と著書をセットで！"},
+      {type:"t2w",
+       q:"ナチ党（NSDAP）の正式名称は？",
+       a:"国民社会主義ドイツ労働者党",
+       cs:["国民社会主義ドイツ労働者党","ドイツ社会民主党","ドイツ共産党","ドイツ民族人民党"],
+       ex:"<strong>NSDAP＝国民社会主義ドイツ労働者党</strong>。「社会主義」「労働者」という言葉を含むが<strong>極右政党</strong>。<strong>SPD（ドイツ社会民主党）</strong>・<strong>KPD（ドイツ共産党）</strong>は左翼政党で別物。"},
+      {type:"w2t",
+       q:"「全権委任法（1933）」の説明として正しいものはどれか？",
+       a:"内閣（ヒトラー）が議会の承認なしに法律を制定できる権限を与えた法律",
+       cs:["内閣（ヒトラー）が議会の承認なしに法律を制定できる権限を与えた法律",
+           "ユダヤ人から市民権を剥奪したドイツの人種差別立法",
+           "ドイツが再軍備を宣言し徴兵制を復活させた法律",
+           "ドイツ国民がヒトラーへの忠誠を義務付けた法律"],
+       ex:"<strong>全権委任法（1933.3）</strong>：立法権を内閣に移譲→議会政治の終焉→ヒトラー独裁確立。<strong>ニュルンベルク法（1935）</strong>はユダヤ人差別立法。<strong>再軍備宣言（1935）</strong>はヴェルサイユ条約の軍備制限を破棄したもの。"},
+      {type:"w2t",
+       q:"「スターリン（ソ連）」の説明として正しいものはどれか？",
+       a:"レーニン死後に「一国社会主義」を主張してトロツキーを排除し独裁を確立した",
+       cs:["レーニン死後に「一国社会主義」を主張してトロツキーを排除し独裁を確立した",
+           "ボリシェヴィキ革命を指導し最初のソヴィエト政権を樹立した",
+           "世界革命を積極的に推進すべきと主張してスターリンと対立した",
+           "コミンテルンを通じて各国の共産党を設立した革命家"],
+       ex:"<strong>スターリン</strong>：「一国社会主義」でトロツキーを追放→五カ年計画→大粛清。<strong>レーニン</strong>は革命指導者（〜1924）。<strong>トロツキー</strong>は「永続革命論」を主張してスターリンと対立し追放された人物。"},
+    ]
+  },
+  {
+    id:9, name:"日本の行方と第二次世界大戦へ",
+    qs:[
+      {type:"t2w",
+       q:"1931年9月18日、柳条湖での鉄道爆破を口実に関東軍が起こした事変は？",
+       a:"満州事変",
+       cs:["満州事変","上海事変","盧溝橋事件","張作霖爆殺事件"],
+       ex:"<strong>満州事変（1931.9.18）</strong>：柳条湖事件→翌32年3月「満洲国」建国。<strong>上海事変（1932.1）</strong>：満州事変と同時期の別の戦闘。<strong>盧溝橋事件（1937.7.7）</strong>：日中戦争の発端。<strong>張作霖爆殺（1928）</strong>：満州事変の前史。"},
+      {type:"t2w",
+       q:"1932年5月15日、海軍青年将校が犬養毅首相を暗殺した事件は？",
+       a:"五・一五事件",
+       cs:["五・一五事件","二・二六事件","血盟団事件","三月事件"],
+       ex:"<strong>五・一五事件（1932.5.15）</strong>：<strong>海軍</strong>青年将校が<strong>犬養毅</strong>首相を暗殺→政党政治の終焉。<strong>二・二六事件（1936.2.26）</strong>：<strong>陸軍</strong>皇道派将校が高橋是清らを暗殺。海軍vs陸軍、犬養vs高橋を区別しよう。"},
+      {type:"t2w",
+       q:"1936年2月26日、陸軍皇道派の青年将校が反乱を起こし高橋是清らを暗殺した事件は？",
+       a:"二・二六事件",
+       cs:["二・二六事件","五・一五事件","血盟団事件","三月事件"],
+       ex:"<strong>二・二六事件（1936.2.26）</strong>：陸軍<strong>皇道派</strong>将校が決起→<strong>高橋是清</strong>（大蔵大臣）ら暗殺→鎮圧後は統制派が台頭し軍部の政治力が増大。<strong>五・一五（1932）</strong>は海軍・犬養毅。"},
+      {type:"t2w",
+       q:"1933年、リットン調査団の報告を不服として日本が脱退した国際機構は？",
+       a:"国際連盟",
+       cs:["国際連盟","国際連合","ワシントン会議","パリ講和会議"],
+       ex:"<strong>国際連盟脱退（1933）</strong>：リットン調査団が満洲国を「傀儡国家」と認定→日本が撤退勧告に反発して脱退。<strong>ドイツ</strong>も同年脱退。<strong>国際連合</strong>はWWII後の別組織。"},
+      {type:"w2t",
+       q:"「満洲国（1932）」の説明として正しいものはどれか？",
+       a:"関東軍が中国東北部に建てた傀儡国家で、清朝最後の皇帝溥儀を執政とした",
+       cs:["関東軍が中国東北部に建てた傀儡国家で、清朝最後の皇帝溥儀を執政とした",
+           "蒋介石の国民政府が満州の統治を行うために設置した自治政府",
+           "国際連盟の勧告に基づき中国と日本が共同管理する形で設立された国家",
+           "満州に移住した日本人移民が自治を求めて独立を宣言した国家"],
+       ex:"<strong>満洲国（1932.3.1）</strong>：日本の傀儡国家、清朝ラストエンペラー<strong>溥儀</strong>が執政（のち皇帝）。リットン調査団が「傀儡国家」と認定→日本が国際連盟脱退（1933）。"},
+      {type:"w2t",
+       q:"「二・二六事件（1936）」後の日本の政治状況として正しいものはどれか？",
+       a:"軍部の政治的発言力が増大し、軍部大臣現役武官制が復活した",
+       cs:["軍部の政治的発言力が増大し、軍部大臣現役武官制が復活した",
+           "政党政治が復活し、民主的な議会政治が再建された",
+           "皇道派が実権を握りヒトラーのような個人独裁体制が確立した",
+           "昭和天皇が直接政治を指導する天皇親政体制が樹立された"],
+       ex:"二・二六事件後、反乱を鎮圧した<strong>統制派</strong>が陸軍の主導権を握り、<strong>軍部大臣現役武官制</strong>が復活→軍部が内閣を左右できる体制が強化。皇道派は逆に没落した。"},
+    ]
+  }
+];
+
+/* ═══════ STATE ═══════ */
+let mode = 'all';
+let pool = [];
+let cur = 0;
+let score = 0;
+let answered = false;
+
+/* ═══════ INIT ═══════ */
+(function init() {
+  const grid = document.getElementById('chgrid');
+  CH.forEach(ch => {
+    const b = document.createElement('button');
+    b.className = 'ch-btn sel';
+    b.dataset.id = ch.id;
+    b.innerHTML = `<div class="ch-num">第${ch.id}章</div><div class="ch-name">${ch.name}</div><div class="ch-cnt">${ch.qs.length}問</div>`;
+    b.onclick = () => { b.classList.toggle('sel'); updateStart(); };
+    grid.appendChild(b);
+  });
+  updateStart();
+})();
+
+function selectAll()  { document.querySelectorAll('.ch-btn').forEach(b=>b.classList.add('sel'));    updateStart(); }
+function selectNone() { document.querySelectorAll('.ch-btn').forEach(b=>b.classList.remove('sel')); updateStart(); }
+
+function setMode(m, el) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+}
+
+function updateStart() {
+  document.getElementById('startbtn').disabled =
+    document.querySelectorAll('.ch-btn.sel').length === 0;
+}
+
+/* ═══════ QUIZ ═══════ */
+function shuffle(a) {
+  const b=[...a];
+  for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}
+  return b;
+}
+
+function startQuiz() {
+  const ids = [...document.querySelectorAll('.ch-btn.sel')].map(b=>+b.dataset.id);
+  let qs = [];
+  CH.forEach(ch => {
+    if (!ids.includes(ch.id)) return;
+    ch.qs.forEach(q => {
+      if (mode==='all' || q.type===mode) qs.push({...q, chName:ch.name});
+    });
+  });
+  if (!qs.length) { alert('選択範囲に問題がありません。'); return; }
+  pool = shuffle(qs);
+  cur = 0; score = 0;
+  show('quiz-screen');
+  renderQ();
+}
+
+function renderQ() {
+  answered = false;
+  const q = pool[cur];
+  const total = pool.length;
+
+  document.getElementById('qcnt').textContent     = `${cur+1} / ${total}`;
+  document.getElementById('scorenum').textContent = score;
+  document.getElementById('pfill').style.width    = (cur/total*100)+'%';
+  document.getElementById('chlabel').textContent  = q.chName;
+  document.getElementById('qtag').textContent     = q.type==='w2t' ? '語句 → 説明' : '説明 → 語句';
+  document.getElementById('qch').textContent      = q.chName;
+  document.getElementById('qtext').textContent    = q.q;
+
+  const labels = ['ア','イ','ウ','エ'];
+  const sc = shuffle(q.cs);
+  const el = document.getElementById('choices');
+  el.innerHTML = '';
+  sc.forEach((c,i) => {
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.innerHTML = `<span class="lbl">${labels[i]}</span><span>${c}</span>`;
+    b.onclick = () => answer(c, q, sc);
+    el.appendChild(b);
+  });
+
+  document.getElementById('expl').className = 'expl';
+  document.getElementById('expl').innerHTML = '';
+  document.getElementById('nextbtn').className = 'next-btn';
+}
+
+function answer(sel, q, sc) {
+  if (answered) return;
+  answered = true;
+  const ok = sel === q.a;
+  if (ok) score++;
+
+  const btns = document.querySelectorAll('.choice');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (sc[i]===q.a)           b.classList.add('ok');
+    else if (sc[i]===sel && !ok) b.classList.add('ng');
+  });
+
+  const ex = document.getElementById('expl');
+  ex.innerHTML = (ok ? '✅ <strong>正解！</strong>' : '❌ <strong>不正解。</strong>') + '<br><br>' + q.ex;
+  ex.className = 'expl show';
+  document.getElementById('nextbtn').className = 'next-btn show';
+}
+
+function nextQ() {
+  cur++;
+  if (cur >= pool.length) {
+    show('res-screen');
+    const t = pool.length;
+    const p = Math.round(score/t*100);
+    document.getElementById('resscore').textContent = score;
+    document.getElementById('resof').textContent    = `点 / ${t}点満点`;
+    document.getElementById('resgrade').textContent =
+      p>=90 ? '🏆 歴史マスター！' :
+      p>=70 ? '👍 合格レベル！'    :
+      p>=50 ? '📖 もう少し復習を'  : '💪 基礎から復習しよう';
+  } else {
+    renderQ();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+}
+
+function goSel() { show('sel-screen'); }
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+</script>
+</body>
+</html>
